@@ -1,0 +1,78 @@
+name: Synthetic Monitoring
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'  # Every 10 minutes
+  workflow_dispatch:  # Allow manual triggering
+
+jobs:
+  monitoring:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium
+
+      - name: Run monitoring
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_BASE_URL: ${{ secrets.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1' }}
+          NVIDIA_MODEL: ${{ secrets.NVIDIA_MODEL || 'deepseek-ai/deepseek-v4-flash' }}
+          BASE_URL: ${{ secrets.BASE_URL || 'https://medjourne.com' }}
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RATE_LIMIT_MINUTES: ${{ secrets.RATE_LIMIT_MINUTES || '5' }}
+          BLANK_PAGE_TEXT_THRESHOLD: ${{ secrets.BLANK_PAGE_TEXT_THRESHOLD || '50' }}
+          STALL_TIMEOUT_SECONDS: ${{ secrets.STALL_TIMEOUT_SECONDS || '10' }}
+          SLOW_LOAD_THRESHOLD_MS: ${{ secrets.SLOW_LOAD_THRESHOLD_MS || '8000' }}
+        run: npm run build && npm start
+
+      - name: Upload database artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitoring-db
+          path: monitoring.db
+          retention-days: 7
+
+      - name: Upload screenshots artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
+          retention-days: 7
+
+      - name: Export database to JSON
+        if: always()
+        run: |
+          node -e "
+          const Storage = require('./dist/storage/database').default;
+          const storage = new Storage('./monitoring.db');
+          storage.initialize().then(() => {
+            const data = storage.exportToJson();
+            require('fs').writeFileSync('monitoring-export.json', JSON.stringify(data, null, 2));
+            storage.close();
+          });
+          "
+
+      - name: Upload JSON export artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitoring-export
+          path: monitoring-export.json
+          retention-days: 7
