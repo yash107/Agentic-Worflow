@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Synthetic Monitoring Dashboard</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 20px;
+    }
+    .controls {
+      margin-bottom: 20px;
+    }
+    button {
+      padding: 10px 20px;
+      margin-right: 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-discover {
+      background: #17a2b8;
+      color: white;
+    }
+    .btn-stop {
+      background: #dc3545;
+      color: white;
+    }
+    .logs-section {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 15px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      max-height: 600px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .log-entry {
+      margin-bottom: 5px;
+      padding: 5px;
+      border-radius: 2px;
+    }
+    .log-info {
+      color: #4fc3f7;
+    }
+    .log-success {
+      color: #81c784;
+    }
+    .log-error {
+      color: #e57373;
+    }
+    .log-warn {
+      color: #ffb74d;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1> Synthetic Monitoring Dashboard</h1>
+    
+    <div class="controls">
+      <button class="btn-discover" onclick="startPageDiscovery()"> Discover & Monitor Pages</button>
+      <button class="btn-stop" onclick="stopRealTimeMonitoring()"> Stop Monitoring</button>
+    </div>
+    
+    <div class="logs-section" id="logsSection">
+      <div class="log-entry log-info">Waiting to start monitoring...</div>
+    </div>
+  </div>
+
+  <script>
+    let eventSource = null;
+
+    function startPageDiscovery() {
+      if (eventSource) {
+        alert('Monitoring is already running');
+        return;
+      }
+
+      eventSource = new EventSource('/events');
+      
+      eventSource.onmessage = function(event) {
+        try {
+          const eventData = JSON.parse(event.data);
+          handleRealTimeEvent(eventData);
+        } catch (error) {
+          console.error('Error parsing event:', error);
+        }
+      };
+
+      eventSource.onerror = function(error) {
+        console.error('SSE connection error:', error);
+        stopRealTimeMonitoring();
+      };
+
+      fetch('/run-page-discovery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      }).then(response => response.json())
+        .then(result => {
+          if (result.success) {
+            console.log('Page discovery triggered successfully');
+          } else {
+            console.error('Failed to trigger page discovery:', result.error);
+          }
+        })
+        .catch(error => console.error('Error triggering page discovery:', error));
+    }
+
+    function stopRealTimeMonitoring() {
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+        console.log('Real-time monitoring stopped');
+      }
+    }
+
+    function handleRealTimeEvent(eventData) {
+      console.log('Received event:', eventData);
+      
+      const logsSection = document.getElementById('logsSection');
+      const timestamp = new Date().toLocaleTimeString();
+      let logClass = 'log-info';
+      let message = '';
+
+      switch(eventData.type) {
+        case 'status':
+          message = `[${timestamp}] ${eventData.message}`;
+          logClass = 'log-info';
+          break;
+        case 'login_attempt':
+          message = `[${timestamp}]  Attempting login...`;
+          logClass = 'log-info';
+          break;
+        case 'login_step':
+          message = `[${timestamp}]  ${eventData.message}`;
+          logClass = 'log-info';
+          break;
+        case 'login_success':
+          message = `[${timestamp}]  Login successful`;
+          logClass = 'log-success';
+          break;
+        case 'login_failed':
+          message = `[${timestamp}]  Login failed: ${eventData.error}`;
+          logClass = 'log-error';
+          break;
+        case 'discovery_start':
+          message = `[${timestamp}]  Starting page discovery...`;
+          logClass = 'log-info';
+          break;
+        case 'discovery_phase':
+          message = `[${timestamp}]  ${eventData.phase}: ${eventData.message}`;
+          logClass = 'log-info';
+          break;
+        case 'discovery_complete':
+          message = `[${timestamp}]  Page discovery complete: ${eventData.count} pages found`;
+          logClass = 'log-success';
+          break;
+        case 'pages_discovered':
+          message = `[${timestamp}]  Discovered ${eventData.count} pages`;
+          logClass = 'log-info';
+          break;
+        case 'page_visits_start':
+          message = `[${timestamp}]  Starting to visit all discovered pages...`;
+          logClass = 'log-info';
+          break;
+        case 'page_visit_start':
+          message = `[${timestamp}]  Visiting: ${eventData.page.title}`;
+          logClass = 'log-info';
+          break;
+        case 'page_visit_complete':
+          message = `[${timestamp}]  Completed: ${eventData.page.title} (${eventData.page.loadTime}ms)`;
+          logClass = 'log-success';
+          break;
+        case 'page_visit_failed':
+          message = `[${timestamp}]  Failed: ${eventData.page.title} - ${eventData.page.error}`;
+          logClass = 'log-error';
+          break;
+        case 'page_visits_complete':
+          message = `[${timestamp}]  Page visits complete: ${eventData.successful}/${eventData.total} successful`;
+          logClass = 'log-success';
+          break;
+        case 'ai_analysis_start':
+          message = `[${timestamp}]  AI analysis starting for ${eventData.page.title}...`;
+          logClass = 'log-info';
+          break;
+        case 'ai_analysis_complete':
+          message = `[${timestamp}]  AI analysis complete for ${eventData.page.title}`;
+          logClass = 'log-success';
+          if (eventData.analysis && eventData.analysis.aiAnalysis) {
+            message += `\n  Summary: ${eventData.analysis.aiAnalysis.summary}`;
+            message += `\n  Severity: ${eventData.analysis.aiAnalysis.severity}`;
+            if (eventData.analysis.aiAnalysis.recommendations && eventData.analysis.aiAnalysis.recommendations.length > 0) {
+              eventData.analysis.aiAnalysis.recommendations.forEach((rec) => {
+                message += `\n  Recommendation: ${rec}`;
+              });
+            }
+          }
+          break;
+        case 'ai_analysis_failed':
+          message = `[${timestamp}]  AI analysis failed for ${eventData.page.title}: ${eventData.error}`;
+          logClass = 'log-error';
+          break;
+        case 'error':
+          message = `[${timestamp}]  Error: ${eventData.error}`;
+          logClass = 'log-error';
+          break;
+        default:
+          message = `[${timestamp}] ${eventData.type}: ${JSON.stringify(eventData)}`;
+          logClass = 'log-info';
+      }
+
+      const logEntry = document.createElement('div');
+      logEntry.className = `log-entry ${logClass}`;
+      logEntry.textContent = message;
+      logsSection.appendChild(logEntry);
+      logsSection.scrollTop = logsSection.scrollHeight;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Deliverables Folder
+
+This folder will contain:
+- evidence-bundles/ - JSON evidence bundles from incident triage
+- alert-logs/ - Logs of Slack alerts sent
+- dashboard-screenshot.png - Screenshot of the dashboard
+- monitoring-export.json - Latest database export for dashboard
