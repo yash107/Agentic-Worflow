@@ -9,6 +9,7 @@ const PORT = process.env.MONITORING_PORT || 3001;
 app.use(cors());
 app.use(express.json());
 app.use(express.static('src/dashboard'));
+app.use('/screenshots', express.static('screenshots'));
 
 // Store for real-time events
 const eventClients: Set<express.Response> = new Set();
@@ -217,17 +218,22 @@ app.get('/status', (req, res) => {
 
 // Endpoint to trigger page discovery and monitoring
 app.post('/run-page-discovery', async (req, res) => {
+  console.log('POST /run-page-discovery received');
   try {
     const baseUrl = process.env.BASE_URL || 'https://medjourne.com';
     const screenshotsDir = process.env.SCREENSHOTS_DIR || './screenshots';
     const testEmail = process.env.TEST_EMAIL;
     const testPassword = process.env.TEST_PASSWORD;
 
+    console.log('Credentials check:', { testEmail: !!testEmail, testPassword: !!testPassword });
+
     if (!testEmail || !testPassword) {
+      console.log('Credentials missing');
       broadcastEvent({ type: 'error', error: 'Credentials not set in environment' });
       return res.status(400).json({ success: false, error: 'Credentials not set' });
     }
 
+    console.log('Starting page discovery...');
     broadcastEvent({ type: 'status', message: 'Starting page discovery...' });
 
     const discovery = new PageDiscovery(baseUrl, screenshotsDir);

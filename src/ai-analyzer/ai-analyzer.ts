@@ -32,6 +32,14 @@ export interface PerformanceMetrics {
   domContentLoaded: number;
   resourceCount: number;
   slowResources: string[];
+  firstContentfulPaint: number;
+  largestContentfulPaint: number;
+  firstInputDelay: number;
+  cumulativeLayoutShift: number;
+  timeToInteractive: number;
+  totalBlockingTime: number;
+  apiResponseTimes: { url: string; time: number; status: number }[];
+  resourceSizeAnalysis: { totalSize: number; largeResources: string[] };
 }
 
 export interface LayoutIssue {
@@ -83,6 +91,14 @@ export class AIAnalyzer {
         domContentLoaded: 0,
         resourceCount: 0,
         slowResources: [],
+        firstContentfulPaint: 0,
+        largestContentfulPaint: 0,
+        firstInputDelay: 0,
+        cumulativeLayoutShift: 0,
+        timeToInteractive: 0,
+        totalBlockingTime: 0,
+        apiResponseTimes: [],
+        resourceSizeAnalysis: { totalSize: 0, largeResources: [] },
       },
       layoutIssues: [],
       accessibilityIssues: [],
@@ -173,6 +189,30 @@ export class AIAnalyzer {
       const navigation = entries.find((e: any) => e.entryType === 'navigation');
       const resources = entries.filter((e: any) => e.entryType === 'resource');
 
+      // Calculate resource sizes
+      let totalSize = 0;
+      const largeResources: string[] = [];
+      resources.forEach((r: any) => {
+        if (r.transferSize) {
+          totalSize += r.transferSize;
+          if (r.transferSize > 500000) { // > 500KB
+            largeResources.push(r.name);
+          }
+        }
+      });
+
+      // Track API response times
+      const apiResponseTimes: { url: string; time: number; status: number }[] = [];
+      resources.forEach((r: any) => {
+        if (r.name.includes('/api/') || r.name.includes('/graphql')) {
+          apiResponseTimes.push({
+            url: r.name,
+            time: r.duration || 0,
+            status: 200 // Default since we don't have status in performance entries
+          });
+        }
+      });
+
       return {
         loadTime: navigation ? navigation.loadEventEnd - navigation.fetchStart : 0,
         ttfb: navigation ? navigation.responseStart - navigation.requestStart : 0,
@@ -181,8 +221,35 @@ export class AIAnalyzer {
         slowResources: resources
           .filter((r: any) => r.duration > 2000)
           .map((r: any) => r.name),
+        firstContentfulPaint: 0, // Will be captured separately
+        largestContentfulPaint: 0, // Will be captured separately
+        firstInputDelay: 0, // Will be captured separately
+        cumulativeLayoutShift: 0, // Will be captured separately
+        timeToInteractive: navigation ? navigation.domInteractive - navigation.fetchStart : 0,
+        totalBlockingTime: 0, // Will be calculated
+        apiResponseTimes,
+        resourceSizeAnalysis: { totalSize, largeResources },
       };
     });
+
+    // Capture Web Vitals if available
+    try {
+      const webVitals = await page.evaluate(() => {
+        // Try to get FCP from Paint entries
+        // @ts-ignore - Performance API types
+        const paintEntries = performance.getEntriesByType('paint');
+        // @ts-ignore - Performance API types
+        const fcp = paintEntries.find((e: any) => e.name === 'first-contentful-paint');
+        
+        return {
+          firstContentfulPaint: fcp ? fcp.startTime : 0,
+        };
+      });
+      
+      metrics.firstContentfulPaint = webVitals.firstContentfulPaint;
+    } catch (e) {
+      // Web Vitals not available
+    }
 
     return metrics;
   }
@@ -243,6 +310,62 @@ export class AIAnalyzer {
           type: 'text_overflow',
           description: `${textOverflow.length} elements with text overflow ellipsis`,
           severity: 'info',
+        });
+      }
+
+      // Check for overlapping elements (like sidebar overlapping content)
+      // @ts-ignore - Running in browser context
+      const allElements = Array.from(document.querySelectorAll('*')).filter((el: any) => {
+        // @ts-ignore - Running in browser context
+        const style = window.getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        return rect.width > 50 && rect.height > 50 && style.position !== 'static';
+      });
+
+      let overlapCount = 0;
+      const overlappingElements: string[] = [];
+
+      for (let i = 0; i < allElements.length; i++) {
+        for (let j = i + 1; j < allElements.length; j++) {
+          // @ts-ignore - Running in browser context
+          const el1 = allElements[i];
+          // @ts-ignore - Running in browser context
+          const el2 = allElements[j];
+          // @ts-ignore - Running in browser context
+          const rect1 = el1.getBoundingClientRect();
+          // @ts-ignore - Running in browser context
+          const rect2 = el2.getBoundingClientRect();
+          // @ts-ignore - Running in browser context
+          const style1 = window.getComputedStyle(el1);
+          // @ts-ignore - Running in browser context
+          const style2 = window.getComputedStyle(el2);
+          // @ts-ignore - Running in browser context
+          const zIndex1 = parseInt(style1.zIndex) || 0;
+          // @ts-ignore - Running in browser context
+          const zIndex2 = parseInt(style2.zIndex) || 0;
+
+          // Check if rectangles overlap significantly
+          const overlapX = Math.max(0, Math.min(rect1.right, rect2.right) - Math.max(rect1.left, rect2.left));
+          const overlapY = Math.max(0, Math.min(rect1.bottom, rect2.bottom) - Math.max(rect1.top, rect2.top));
+          const overlapArea = overlapX * overlapY;
+          const minArea = Math.min(rect1.width * rect1.height, rect2.width * rect2.height);
+
+          if (overlapArea > minArea * 0.3 && zIndex1 !== zIndex2) {
+            overlapCount++;
+            if (overlapCount <= 5) {
+              // @ts-ignore - Running in browser context
+              overlappingElements.push(el1.tagName + (el1.className ? `.${el1.className.split(' ')[0]}` : ''));
+            }
+          }
+        }
+      }
+
+      if (overlapCount > 0) {
+        layoutIssues.push({
+          type: 'overlapping_elements',
+          description: `${overlapCount} potentially overlapping elements detected (z-index conflicts). This may cause UI elements like sidebars to overlap content.`,
+          severity: 'warning',
+          element: overlappingElements.slice(0, 3).join(', '),
         });
       }
 

@@ -12,83 +12,480 @@
     }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f5f5f5;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
       padding: 20px;
     }
-    .container {
-      max-width: 1200px;
+    .dashboard-container {
+      max-width: 1600px;
       margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      overflow: hidden;
     }
-    h1 {
-      color: #333;
-      margin-bottom: 20px;
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 24px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-    .controls {
-      margin-bottom: 20px;
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
     }
-    button {
-      padding: 10px 20px;
-      margin-right: 10px;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
+    .header .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 14px;
     }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ccc;
+    }
+    .status-dot.active {
+      background: #4ade80;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .controls {
+      padding: 20px 32px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      gap: 12px;
+    }
+    button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
     .btn-discover {
-      background: #17a2b8;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
+    }
+    .btn-discover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
     }
     .btn-stop {
-      background: #dc3545;
+      background: #ef4444;
       color: white;
     }
+    .btn-stop:hover {
+      background: #dc2626;
+    }
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 0;
+      height: calc(100vh - 140px);
+      overflow: hidden;
+    }
+    .browser-area {
+      display: flex;
+      flex-direction: column;
+      background: #1e1e1e;
+      overflow: hidden;
+      height: 100%;
+    }
+    .browser-preview {
+      padding: 20px;
+      flex: 0 0 auto;
+    }
+    .browser-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #333;
+    }
+    .browser-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .browser-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .browser-dot.red { background: #ff5f57; }
+    .browser-dot.yellow { background: #febc2e; }
+    .browser-dot.green { background: #28c840; }
+    .url-bar {
+      flex: 1;
+      background: #2d2d2d;
+      border: 1px solid #404040;
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: #888;
+      font-size: 13px;
+      font-family: monospace;
+    }
+    .browser-viewport {
+      background: white;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #666;
+      font-size: 14px;
+      height: 400px;
+      position: relative;
+    }
+    .interaction-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      pointer-events: none;
+    }
+    .click-indicator {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border: 3px solid #667eea;
+      border-radius: 50%;
+      animation: clickPulse 0.6s ease-out;
+      pointer-events: none;
+    }
+    @keyframes clickPulse {
+      0% { transform: scale(0.5); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+    .logs-area {
+      flex: 1;
+      background: #1e1e1e;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid #333;
+      overflow: visible;
+      min-height: 0;
+    }
+    .sidebar {
+      background: #f8fafc;
+      border-left: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      max-height: 800px;
+      overflow-y: auto;
+    }
+    .sidebar-section {
+      padding: 16px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .sidebar-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      transition: width 0.3s ease;
+    }
+    .page-checklist {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .page-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      font-size: 13px;
+      color: #64748b;
+    }
+    .page-checkbox {
+      width: 18px;
+      height: 18px;
+      border: 2px solid #cbd5e1;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .page-checkbox.completed {
+      background: #22c55e;
+      border-color: #22c55e;
+      color: white;
+    }
+    .page-checkbox.failed {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: white;
+    }
+    .page-checkbox.in-progress {
+      border-color: #667eea;
+      background: #667eea;
+      animation: pulse 1s infinite;
+    }
+    .ai-summary-section {
+      padding: 16px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .ai-summary-item {
+      padding: 10px;
+      margin-bottom: 8px;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .ai-summary-item:hover {
+      border-color: #667eea;
+      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+    }
+    .ai-summary-item.selected {
+      border-color: #667eea;
+      background: #f0f4ff;
+    }
+    .ai-summary-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .ai-summary-severity {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+    .severity-p1 { background: #fee2e2; color: #dc2626; }
+    .severity-p2 { background: #fef3c7; color: #d97706; }
+    .severity-p3 { background: #d1fae5; color: #059669; }
+    .ai-summary-preview {
+      font-size: 12px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ai-detail-panel {
+      display: none;
+      padding: 16px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+    }
+    .ai-detail-panel.visible {
+      display: block;
+    }
+    .ai-detail-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 12px;
+    }
+    .ai-detail-section {
+      margin-bottom: 12px;
+    }
+    .ai-detail-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+    .ai-detail-content {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+    }
+    .ai-issue-item {
+      padding: 8px;
+      margin-bottom: 6px;
+      background: white;
+      border-left: 3px solid #667eea;
+      border-radius: 4px;
+    }
     .logs-section {
+      flex: 1;
       background: #1e1e1e;
       color: #d4d4d4;
-      padding: 15px;
-      border-radius: 4px;
+      padding: 12px;
       font-family: 'Courier New', monospace;
-      font-size: 13px;
-      max-height: 600px;
+      font-size: 12px;
       overflow-y: auto;
-      white-space: pre-wrap;
-      word-wrap: break-word;
+      overflow-x: hidden;
+      min-height: 0;
     }
     .log-entry {
-      margin-bottom: 5px;
-      padding: 5px;
-      border-radius: 2px;
+      margin-bottom: 4px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      line-height: 1.4;
     }
-    .log-info {
-      color: #4fc3f7;
+    .log-info { color: #4fc3f7; }
+    .log-success { color: #81c784; }
+    .log-error { color: #e57373; }
+    .log-warn { color: #ffb74d; }
+    .current-action {
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
     }
-    .log-success {
-      color: #81c784;
+    .screenshot-preview {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 8px;
+      display: none;
+      object-fit: contain;
     }
-    .log-error {
-      color: #e57373;
+    .screenshot-preview.visible {
+      display: block;
     }
-    .log-warn {
-      color: #ffb74d;
+    .interaction-log {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: monospace;
+      display: none;
+    }
+    .interaction-log.visible {
+      display: block;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1> Synthetic Monitoring Dashboard</h1>
-    
-    <div class="controls">
-      <button class="btn-discover" onclick="startPageDiscovery()"> Discover & Monitor Pages</button>
-      <button class="btn-stop" onclick="stopRealTimeMonitoring()"> Stop Monitoring</button>
+  <div class="dashboard-container">
+    <div class="header">
+      <h1>🤖 Synthetic Monitoring Dashboard</h1>
+      <div class="status">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Idle</span>
+      </div>
     </div>
     
-    <div class="logs-section" id="logsSection">
-      <div class="log-entry log-info">Waiting to start monitoring...</div>
+    <div class="controls">
+      <button class="btn-discover" onclick="startPageDiscovery()">🚀 Start Monitoring</button>
+      <button class="btn-stop" onclick="stopRealTimeMonitoring()">⏹️ Stop</button>
+    </div>
+    
+    <div class="main-content">
+      <div class="browser-area">
+        <div class="browser-preview">
+          <div class="browser-header">
+            <div class="browser-dots">
+              <div class="browser-dot red"></div>
+              <div class="browser-dot yellow"></div>
+              <div class="browser-dot green"></div>
+            </div>
+            <div class="url-bar" id="urlBar">https://medjourne.com</div>
+          </div>
+          <div class="browser-viewport" id="browserViewport">
+            <div class="interaction-overlay" id="interactionOverlay"></div>
+            <img id="screenshotPreview" class="screenshot-preview" alt="Page screenshot">
+            <div class="interaction-log" id="interactionLog"></div>
+            <div id="viewportPlaceholder">
+              <div style="text-align: center;">
+                <div style="font-size: 48px; margin-bottom: 16px;">🌐</div>
+                <div>Browser preview will appear here</div>
+                <div style="font-size: 12px; color: #999; margin-top: 8px;">Start monitoring to see live interactions</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="logs-area">
+          <div class="sidebar-title">📋 Console Logs</div>
+          <div class="logs-section" id="logsSection">
+            <div class="log-entry log-info">Waiting to start monitoring...</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="sidebar">
+        <div class="current-action" id="currentAction">
+          Ready to start monitoring
+        </div>
+        
+        <div class="sidebar-section">
+          <div class="sidebar-title">
+            <span>📊 Progress</span>
+            <span id="progressText">0/0</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+          </div>
+          <div class="page-checklist" id="pageChecklist">
+            <div class="page-item" style="color: #999;">No pages discovered yet</div>
+          </div>
+        </div>
+        
+        <div class="ai-summary-section">
+          <div class="sidebar-title">🤖 AI Analysis</div>
+          <div id="aiSummaryList">
+            <div class="page-item" style="color: #999;">No AI analysis yet</div>
+          </div>
+        </div>
+        
+        <div class="ai-detail-panel" id="aiDetailPanel">
+          <div class="ai-detail-title" id="aiDetailTitle">Page Analysis Details</div>
+          <div class="ai-detail-section">
+            <div class="ai-detail-label">Summary</div>
+            <div class="ai-detail-content" id="aiDetailSummary"></div>
+          </div>
+          <div class="ai-detail-section">
+            <div class="ai-detail-label">Severity</div>
+            <div class="ai-detail-content" id="aiDetailSeverity"></div>
+          </div>
+          <div class="ai-detail-section">
+            <div class="ai-detail-label">Issues Found</div>
+            <div id="aiDetailIssues"></div>
+          </div>
+          <div class="ai-detail-section">
+            <div class="ai-detail-label">Recommendations</div>
+            <div class="ai-detail-content" id="aiDetailRecommendations"></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
     let eventSource = null;
+    let discoveredPages = [];
+    let completedPages = new Set();
+    let aiAnalyses = {}; // Store AI analysis results by page title
 
     function startPageDiscovery() {
       if (eventSource) {
@@ -96,7 +493,16 @@
         return;
       }
 
+      updateStatus('active', 'Connecting...');
+      addLogEntry('🔌 Connecting to SSE stream...', 'info');
+
       eventSource = new EventSource('/events');
+      
+      eventSource.onopen = function() {
+        console.log('SSE connection opened');
+        updateStatus('active', 'Monitoring');
+        addLogEntry('✅ SSE connection opened', 'success');
+      };
       
       eventSource.onmessage = function(event) {
         try {
@@ -109,6 +515,7 @@
 
       eventSource.onerror = function(error) {
         console.error('SSE connection error:', error);
+        updateStatus('error', 'Disconnected');
         stopRealTimeMonitoring();
       };
 
@@ -121,9 +528,15 @@
             console.log('Page discovery triggered successfully');
           } else {
             console.error('Failed to trigger page discovery:', result.error);
+            addLogEntry(`❌ Failed to trigger page discovery: ${result.error}`, 'error');
+            updateStatus('error', 'Failed');
           }
         })
-        .catch(error => console.error('Error triggering page discovery:', error));
+        .catch(error => {
+          console.error('Error triggering page discovery:', error);
+          addLogEntry(`❌ Error triggering page discovery: ${error.message}`, 'error');
+          updateStatus('error', 'Error');
+        });
     }
 
     function stopRealTimeMonitoring() {
@@ -131,109 +544,344 @@
         eventSource.close();
         eventSource = null;
         console.log('Real-time monitoring stopped');
+        addLogEntry('⏹️ Real-time monitoring stopped', 'info');
+        updateStatus('idle', 'Idle');
       }
+    }
+
+    function updateStatus(state, text) {
+      const dot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      
+      dot.className = 'status-dot';
+      if (state === 'active') {
+        dot.classList.add('active');
+      }
+      statusText.textContent = text;
+    }
+
+    function updateCurrentAction(text) {
+      document.getElementById('currentAction').textContent = text;
+    }
+
+    function updateUrlBar(url) {
+      document.getElementById('urlBar').textContent = url;
+    }
+
+    function showClickIndicator() {
+      const overlay = document.getElementById('interactionOverlay');
+      const indicator = document.createElement('div');
+      indicator.className = 'click-indicator';
+      indicator.style.left = '50%';
+      indicator.style.top = '50%';
+      indicator.style.transform = 'translate(-50%, -50%)';
+      overlay.appendChild(indicator);
+      setTimeout(() => indicator.remove(), 600);
+    }
+
+    function updateScreenshot(screenshotPath) {
+      const img = document.getElementById('screenshotPreview');
+      const placeholder = document.getElementById('viewportPlaceholder');
+      
+      if (screenshotPath) {
+        // Clear previous screenshot by resetting src first
+        img.src = '';
+        img.classList.remove('visible');
+        
+        // Convert file path to URL path
+        const urlPath = screenshotPath.replace(/^.*screenshots\//, '/screenshots/');
+        
+        // Then load new screenshot
+        setTimeout(() => {
+          img.src = urlPath + '?t=' + Date.now();
+          img.classList.add('visible');
+          placeholder.style.display = 'none';
+        }, 50);
+      }
+    }
+
+    function showInteractionLog(message) {
+      const log = document.getElementById('interactionLog');
+      const timestamp = new Date().toLocaleTimeString();
+      log.textContent = `[${timestamp}] ${message}`;
+      log.classList.add('visible');
+      
+      // Auto-hide after 3 seconds
+      setTimeout(() => {
+        log.classList.remove('visible');
+      }, 3000);
+    }
+
+    function updatePageChecklist(pages) {
+      const checklist = document.getElementById('pageChecklist');
+      checklist.innerHTML = '';
+      
+      if (pages.length === 0) {
+        checklist.innerHTML = '<div class="page-item" style="color: #999;">No pages discovered yet</div>';
+        return;
+      }
+      
+      pages.forEach(page => {
+        const item = document.createElement('div');
+        item.className = 'page-item';
+        
+        const checkbox = document.createElement('div');
+        checkbox.className = 'page-checkbox';
+        checkbox.id = `checkbox-${page.title.replace(/[^a-zA-Z0-9]/g, '-')}`;
+        
+        const label = document.createElement('span');
+        label.textContent = page.title;
+        label.style.flex = '1';
+        label.style.overflow = 'hidden';
+        label.style.textOverflow = 'ellipsis';
+        label.style.whiteSpace = 'nowrap';
+        
+        item.appendChild(checkbox);
+        item.appendChild(label);
+        checklist.appendChild(item);
+      });
+      
+      discoveredPages = pages;
+    }
+
+    function markPageComplete(title, status) {
+      const checkboxId = `checkbox-${title.replace(/[^a-zA-Z0-9]/g, '-')}`;
+      const checkbox = document.getElementById(checkboxId);
+      
+      if (checkbox) {
+        checkbox.className = `page-checkbox ${status}`;
+        if (status === 'completed') {
+          checkbox.innerHTML = '✓';
+        } else if (status === 'failed') {
+          checkbox.innerHTML = '✗';
+        }
+      }
+      
+      if (status === 'completed') {
+        completedPages.add(title);
+      }
+      
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const total = discoveredPages.length;
+      const completed = completedPages.size;
+      const percentage = total > 0 ? (completed / total) * 100 : 0;
+      
+      document.getElementById('progressFill').style.width = `${percentage}%`;
+      document.getElementById('progressText').textContent = `${completed}/${total}`;
+    }
+
+    function updateAISummaryList() {
+      const summaryList = document.getElementById('aiSummaryList');
+      summaryList.innerHTML = '';
+      
+      const analysisKeys = Object.keys(aiAnalyses);
+      if (analysisKeys.length === 0) {
+        summaryList.innerHTML = '<div class="page-item" style="color: #999;">No AI analysis yet</div>';
+        return;
+      }
+      
+      analysisKeys.forEach(pageTitle => {
+        const analysis = aiAnalyses[pageTitle];
+        const item = document.createElement('div');
+        item.className = 'ai-summary-item';
+        item.onclick = () => showAIDetails(pageTitle);
+        
+        const title = document.createElement('div');
+        title.className = 'ai-summary-title';
+        title.textContent = pageTitle;
+        
+        const severity = document.createElement('span');
+        severity.className = `ai-summary-severity severity-${analysis.severity.toLowerCase()}`;
+        severity.textContent = analysis.severity;
+        
+        const preview = document.createElement('div');
+        preview.className = 'ai-summary-preview';
+        preview.textContent = analysis.summary;
+        
+        title.appendChild(severity);
+        item.appendChild(title);
+        item.appendChild(preview);
+        summaryList.appendChild(item);
+      });
+    }
+
+    function showAIDetails(pageTitle) {
+      const analysis = aiAnalyses[pageTitle];
+      if (!analysis) return;
+      
+      // Update detail panel
+      document.getElementById('aiDetailTitle').textContent = pageTitle;
+      document.getElementById('aiDetailSummary').textContent = analysis.summary;
+      document.getElementById('aiDetailSeverity').textContent = analysis.severity;
+      
+      // Update issues
+      const issuesContainer = document.getElementById('aiDetailIssues');
+      issuesContainer.innerHTML = '';
+      if (analysis.issues && analysis.issues.length > 0) {
+        analysis.issues.forEach(issue => {
+          const issueItem = document.createElement('div');
+          issueItem.className = 'ai-issue-item';
+          issueItem.innerHTML = `<strong>${issue.category}:</strong> ${issue.description}`;
+          issuesContainer.appendChild(issueItem);
+        });
+      } else {
+        issuesContainer.innerHTML = '<div class="ai-detail-content">No issues found</div>';
+      }
+      
+      // Update recommendations
+      const recommendationsContainer = document.getElementById('aiDetailRecommendations');
+      recommendationsContainer.innerHTML = '';
+      if (analysis.recommendations && analysis.recommendations.length > 0) {
+        analysis.recommendations.forEach(rec => {
+          const recItem = document.createElement('div');
+          recItem.className = 'ai-detail-content';
+          recItem.style.marginBottom = '4px';
+          recItem.textContent = `• ${rec}`;
+          recommendationsContainer.appendChild(recItem);
+        });
+      } else {
+        recommendationsContainer.innerHTML = 'No recommendations';
+      }
+      
+      // Show panel
+      document.getElementById('aiDetailPanel').classList.add('visible');
+      
+      // Highlight selected item
+      document.querySelectorAll('.ai-summary-item').forEach(item => {
+        item.classList.remove('selected');
+      });
+      event.currentTarget.classList.add('selected');
+    }
+
+    function addLogEntry(message, type) {
+      const logsSection = document.getElementById('logsSection');
+      const timestamp = new Date().toLocaleTimeString();
+      const logEntry = document.createElement('div');
+      logEntry.className = `log-entry log-${type}`;
+      logEntry.textContent = `[${timestamp}] ${message}`;
+      logsSection.appendChild(logEntry);
+      logsSection.scrollTop = logsSection.scrollHeight;
     }
 
     function handleRealTimeEvent(eventData) {
       console.log('Received event:', eventData);
       
-      const logsSection = document.getElementById('logsSection');
       const timestamp = new Date().toLocaleTimeString();
       let logClass = 'log-info';
       let message = '';
 
       switch(eventData.type) {
-        case 'status':
-          message = `[${timestamp}] ${eventData.message}`;
-          logClass = 'log-info';
+        case 'connected':
+          message = `Connected to monitoring stream`;
+          logClass = 'log-success';
           break;
         case 'login_attempt':
-          message = `[${timestamp}]  Attempting login...`;
+          message = `Attempting login...`;
+          updateCurrentAction('🔐 Logging in...');
           logClass = 'log-info';
           break;
         case 'login_step':
-          message = `[${timestamp}]  ${eventData.message}`;
+          message = eventData.message;
+          updateCurrentAction(`🔐 ${eventData.message}`);
+          showInteractionLog(eventData.message);
+          if (eventData.message.includes('click')) {
+            showClickIndicator();
+          }
           logClass = 'log-info';
           break;
         case 'login_success':
-          message = `[${timestamp}]  Login successful`;
+          message = `Login successful`;
+          updateCurrentAction('✅ Login successful');
           logClass = 'log-success';
           break;
         case 'login_failed':
-          message = `[${timestamp}]  Login failed: ${eventData.error}`;
+          message = `Login failed: ${eventData.error}`;
+          updateCurrentAction('❌ Login failed');
           logClass = 'log-error';
           break;
         case 'discovery_start':
-          message = `[${timestamp}]  Starting page discovery...`;
+          message = `Starting page discovery...`;
+          updateCurrentAction('🔍 Discovering pages...');
           logClass = 'log-info';
           break;
         case 'discovery_phase':
-          message = `[${timestamp}]  ${eventData.phase}: ${eventData.message}`;
+          message = `${eventData.phase}: ${eventData.message}`;
+          updateCurrentAction(`🔍 ${eventData.message}`);
+          showInteractionLog(eventData.message);
           logClass = 'log-info';
           break;
         case 'discovery_complete':
-          message = `[${timestamp}]  Page discovery complete: ${eventData.count} pages found`;
+          message = `Page discovery complete: ${eventData.count} pages found`;
+          updatePageChecklist(eventData.pages || []);
+          updateCurrentAction(`✅ Found ${eventData.count} pages`);
           logClass = 'log-success';
           break;
-        case 'pages_discovered':
-          message = `[${timestamp}]  Discovered ${eventData.count} pages`;
-          logClass = 'log-info';
-          break;
-        case 'page_visits_start':
-          message = `[${timestamp}]  Starting to visit all discovered pages...`;
-          logClass = 'log-info';
-          break;
         case 'page_visit_start':
-          message = `[${timestamp}]  Visiting: ${eventData.page.title}`;
+          message = `Visiting: ${eventData.page.title}`;
+          updateCurrentAction(`🌐 Visiting ${eventData.page.title}`);
+          updateUrlBar(eventData.page.url);
+          showInteractionLog(`Navigating to ${eventData.page.title}`);
+          markPageComplete(eventData.page.title, 'in-progress');
           logClass = 'log-info';
           break;
         case 'page_visit_complete':
-          message = `[${timestamp}]  Completed: ${eventData.page.title} (${eventData.page.loadTime}ms)`;
+          message = `Completed: ${eventData.page.title} (${eventData.page.loadTime}ms)`;
+          updateCurrentAction(`✅ ${eventData.page.title} completed`);
+          showInteractionLog(`${eventData.page.title} loaded in ${eventData.page.loadTime}ms`);
+          markPageComplete(eventData.page.title, 'completed');
+          if (eventData.page.screenshotPath) {
+            updateScreenshot(eventData.page.screenshotPath);
+          }
           logClass = 'log-success';
           break;
         case 'page_visit_failed':
-          message = `[${timestamp}]  Failed: ${eventData.page.title} - ${eventData.page.error}`;
+          message = `Failed: ${eventData.page.title} - ${eventData.page.error}`;
+          updateCurrentAction(`❌ ${eventData.page.title} failed`);
+          markPageComplete(eventData.page.title, 'failed');
           logClass = 'log-error';
           break;
-        case 'page_visits_complete':
-          message = `[${timestamp}]  Page visits complete: ${eventData.successful}/${eventData.total} successful`;
-          logClass = 'log-success';
-          break;
         case 'ai_analysis_start':
-          message = `[${timestamp}]  AI analysis starting for ${eventData.page.title}...`;
+          message = `AI analysis starting for ${eventData.page.title}...`;
+          updateCurrentAction(`🤖 Analyzing ${eventData.page.title}...`);
           logClass = 'log-info';
           break;
         case 'ai_analysis_complete':
-          message = `[${timestamp}]  AI analysis complete for ${eventData.page.title}`;
+          message = `AI analysis complete for ${eventData.page.title}`;
+          updateCurrentAction(`✅ ${eventData.page.title} analyzed`);
           logClass = 'log-success';
           if (eventData.analysis && eventData.analysis.aiAnalysis) {
             message += `\n  Summary: ${eventData.analysis.aiAnalysis.summary}`;
             message += `\n  Severity: ${eventData.analysis.aiAnalysis.severity}`;
-            if (eventData.analysis.aiAnalysis.recommendations && eventData.analysis.aiAnalysis.recommendations.length > 0) {
-              eventData.analysis.aiAnalysis.recommendations.forEach((rec) => {
-                message += `\n  Recommendation: ${rec}`;
-              });
-            }
+            
+            // Store AI analysis for later display
+            aiAnalyses[eventData.page.title] = eventData.analysis.aiAnalysis;
+            updateAISummaryList();
           }
           break;
-        case 'ai_analysis_failed':
-          message = `[${timestamp}]  AI analysis failed for ${eventData.page.title}: ${eventData.error}`;
-          logClass = 'log-error';
+        case 'screenshot':
+          message = `Screenshot: ${eventData.action}`;
+          updateScreenshot(eventData.path);
+          showInteractionLog(`Screenshot: ${eventData.action.replace(/_/g, ' ')}`);
+          logClass = 'log-info';
           break;
         case 'error':
-          message = `[${timestamp}]  Error: ${eventData.error}`;
+          message = `Error: ${eventData.error}`;
+          updateCurrentAction(`❌ Error: ${eventData.error}`);
           logClass = 'log-error';
           break;
         default:
-          message = `[${timestamp}] ${eventData.type}: ${JSON.stringify(eventData)}`;
+          message = `${eventData.type}: ${JSON.stringify(eventData)}`;
           logClass = 'log-info';
       }
 
       const logEntry = document.createElement('div');
       logEntry.className = `log-entry ${logClass}`;
       logEntry.textContent = message;
-      logsSection.appendChild(logEntry);
-      logsSection.scrollTop = logsSection.scrollHeight;
+      document.getElementById('logsSection').appendChild(logEntry);
+      document.getElementById('logsSection').scrollTop = document.getElementById('logsSection').scrollHeight;
     }
   </script>
 </body>

@@ -82,36 +82,65 @@ export class PageDiscovery {
       await this.page.screenshot({ path: screenshotPath, fullPage: true });
       this.emitEvent({ type: 'login_step', message: `Screenshot saved: ${screenshotPath}` });
 
-      // Step 2: Look for "Or" section and click on password option
-      this.emitEvent({ type: 'login_step', message: 'Looking for "Or" section...' });
+      // Step 2: Click "Sign in with email instead" button
+      this.emitEvent({ type: 'login_step', message: 'Looking for "Sign in with email instead" button...' });
       try {
-        const orSection = await this.page.locator('text=Or').first();
-        if (await orSection.isVisible()) {
-          this.emitEvent({ type: 'login_step', message: 'Found "Or" section' });
+        const emailInsteadButton = await this.page.locator('text=Sign in with email instead').first();
+        if (await emailInsteadButton.isVisible()) {
+          this.emitEvent({ type: 'login_step', message: 'Found "Sign in with email instead" button' });
           
-          try {
-            const passwordOption = await this.page.locator('text=Password').first();
-            if (await passwordOption.isVisible()) {
-              await passwordOption.click();
-              this.emitEvent({ type: 'login_step', message: 'Clicked password option in "Or" section' });
-              // Wait longer for the form to appear after clicking password option
-              await this.page.waitForTimeout(3000);
-              
-              // Take another screenshot after clicking password option
-              const timestamp2 = new Date().toISOString().replace(/[:.]/g, '-');
-              const screenshotPath2 = `${this.screenshotsDir}/after-password-click-${timestamp2}.png`;
-              await this.page.screenshot({ path: screenshotPath2, fullPage: true });
-              this.emitEvent({ type: 'login_step', message: `Screenshot after password click: ${screenshotPath2}` });
-            }
-          } catch (e) {
-            this.emitEvent({ type: 'login_step', message: 'Could not find password option in "Or" section' });
-          }
+          // Screenshot before click
+          const timestampBefore = new Date().toISOString().replace(/[:.]/g, '-');
+          const screenshotBefore = `${this.screenshotsDir}/before-email-click-${timestampBefore}.png`;
+          await this.page.screenshot({ path: screenshotBefore, fullPage: true });
+          this.emitEvent({ type: 'screenshot', path: screenshotBefore, action: 'before_email_click' });
+          
+          await emailInsteadButton.click();
+          this.emitEvent({ type: 'login_step', message: 'Clicked "Sign in with email instead"' });
+          
+          // Wait for the options to appear
+          await this.page.waitForTimeout(2000);
+          
+          // Take screenshot after clicking email button
+          const timestampAfter = new Date().toISOString().replace(/[:.]/g, '-');
+          const screenshotAfter = `${this.screenshotsDir}/after-email-button-click-${timestampAfter}.png`;
+          await this.page.screenshot({ path: screenshotAfter, fullPage: true });
+          this.emitEvent({ type: 'screenshot', path: screenshotAfter, action: 'after_email_click' });
         }
       } catch (e) {
-        this.emitEvent({ type: 'login_step', message: 'Could not find "Or" section, continuing...' });
+        this.emitEvent({ type: 'login_step', message: 'Could not find "Sign in with email instead" button, continuing...' });
       }
 
-      // Step 3: Fill email using specific CSS class
+      // Step 3: Click "Password" button (select password instead of OTP)
+      this.emitEvent({ type: 'login_step', message: 'Looking for "Password" button...' });
+      try {
+        const passwordButton = await this.page.locator('text=Password').first();
+        if (await passwordButton.isVisible()) {
+          this.emitEvent({ type: 'login_step', message: 'Found "Password" button' });
+          
+          // Screenshot before click
+          const timestampBefore = new Date().toISOString().replace(/[:.]/g, '-');
+          const screenshotBefore = `${this.screenshotsDir}/before-password-click-${timestampBefore}.png`;
+          await this.page.screenshot({ path: screenshotBefore, fullPage: true });
+          this.emitEvent({ type: 'screenshot', path: screenshotBefore, action: 'before_password_click' });
+          
+          await passwordButton.click();
+          this.emitEvent({ type: 'login_step', message: 'Clicked "Password" button' });
+          
+          // Wait for the form to appear
+          await this.page.waitForTimeout(3000);
+          
+          // Take screenshot after clicking password button
+          const timestampAfter = new Date().toISOString().replace(/[:.]/g, '-');
+          const screenshotAfter = `${this.screenshotsDir}/after-password-button-click-${timestampAfter}.png`;
+          await this.page.screenshot({ path: screenshotAfter, fullPage: true });
+          this.emitEvent({ type: 'screenshot', path: screenshotAfter, action: 'after_password_click' });
+        }
+      } catch (e) {
+        this.emitEvent({ type: 'login_step', message: 'Could not find "Password" button, continuing...' });
+      }
+
+      // Step 4: Fill email using specific CSS class
       this.emitEvent({ type: 'login_step', message: 'Looking for email input with specific class...' });
       
       // First, log all inputs on the page for debugging
@@ -134,8 +163,20 @@ export class PageDiscovery {
         // Use the specific CSS class for email input
         const emailInput = await this.page.locator('input[class*="w-full"][class*="px-[15px]"][class*="py-[13px]"]').first();
         if (await emailInput.isVisible()) {
+          // Screenshot before filling email
+          const timestampBefore = new Date().toISOString().replace(/[:.]/g, '-');
+          const screenshotBefore = `${this.screenshotsDir}/before-email-fill-${timestampBefore}.png`;
+          await this.page.screenshot({ path: screenshotBefore, fullPage: true });
+          this.emitEvent({ type: 'screenshot', path: screenshotBefore, action: 'before_email_fill' });
+          
           await emailInput.fill(email);
           this.emitEvent({ type: 'login_step', message: 'Filled email input using specific CSS class' });
+          
+          // Screenshot after filling email
+          const timestampAfter = new Date().toISOString().replace(/[:.]/g, '-');
+          const screenshotAfter = `${this.screenshotsDir}/after-email-fill-${timestampAfter}.png`;
+          await this.page.screenshot({ path: screenshotAfter, fullPage: true });
+          this.emitEvent({ type: 'screenshot', path: screenshotAfter, action: 'after_email_fill' });
         } else {
           throw new Error('Email input with specific class not visible');
         }
@@ -180,14 +221,26 @@ export class PageDiscovery {
         }
       }
 
-      // Step 4: Fill password using specific CSS class
+      // Step 5: Fill password using specific CSS class
       this.emitEvent({ type: 'login_step', message: 'Looking for password input with specific class...' });
       try {
         // Use the specific CSS class for password input (same as email but type="password")
         const passwordInput = await this.page.locator('input[type="password"][class*="w-full"][class*="px-[15px]"][class*="py-[13px]"]').first();
         if (await passwordInput.isVisible()) {
+          // Screenshot before filling password
+          const timestampBefore = new Date().toISOString().replace(/[:.]/g, '-');
+          const screenshotBefore = `${this.screenshotsDir}/before-password-fill-${timestampBefore}.png`;
+          await this.page.screenshot({ path: screenshotBefore, fullPage: true });
+          this.emitEvent({ type: 'screenshot', path: screenshotBefore, action: 'before_password_fill' });
+          
           await passwordInput.fill(password);
           this.emitEvent({ type: 'login_step', message: 'Filled password input using specific CSS class' });
+          
+          // Screenshot after filling password
+          const timestampAfter = new Date().toISOString().replace(/[:.]/g, '-');
+          const screenshotAfter = `${this.screenshotsDir}/after-password-fill-${timestampAfter}.png`;
+          await this.page.screenshot({ path: screenshotAfter, fullPage: true });
+          this.emitEvent({ type: 'screenshot', path: screenshotAfter, action: 'after_password_fill' });
         } else {
           throw new Error('Password input with specific class not visible');
         }
@@ -204,14 +257,20 @@ export class PageDiscovery {
         }
       }
 
-      // Step 5: Submit form using specific CSS class for button
+      // Step 6: Submit form using specific CSS class for button
       this.emitEvent({ type: 'login_step', message: 'Looking for submit button with specific class...' });
       try {
-        // Use the specific CSS class for the submit button
-        const submitButton = await this.page.locator('button[class*="flex-1"][class*="py-[8px]"][class*="bg-white"][class*="text-teal-900"]').first();
+        // Use the "Sign in →" button
+        const submitButton = await this.page.locator('button:has-text("Sign in →")').first();
         if (await submitButton.isVisible()) {
+          // Screenshot before clicking submit
+          const timestampBefore = new Date().toISOString().replace(/[:.]/g, '-');
+          const screenshotBefore = `${this.screenshotsDir}/before-submit-click-${timestampBefore}.png`;
+          await this.page.screenshot({ path: screenshotBefore, fullPage: true });
+          this.emitEvent({ type: 'screenshot', path: screenshotBefore, action: 'before_submit_click' });
+          
           await submitButton.click();
-          this.emitEvent({ type: 'login_step', message: 'Clicked submit button using specific CSS class' });
+          this.emitEvent({ type: 'login_step', message: 'Clicked "Sign in →" button' });
         } else {
           throw new Error('Submit button with specific class not visible');
         }
@@ -245,9 +304,27 @@ export class PageDiscovery {
         }
       }
 
-      // Wait for navigation
+      // Wait for navigation - use timeout like test script
       this.emitEvent({ type: 'login_step', message: 'Waiting for navigation...' });
-      await this.page.waitForLoadState('networkidle', { timeout: 15000 });
+      await this.page.waitForTimeout(5000);
+
+      // Take screenshot after submission
+      const timestamp4 = new Date().toISOString().replace(/[:.]/g, '-');
+      const screenshotPath4 = `${this.screenshotsDir}/after-submit-${timestamp4}.png`;
+      await this.page.screenshot({ path: screenshotPath4, fullPage: true });
+      this.emitEvent({ type: 'login_step', message: `Screenshot after submit: ${screenshotPath4}` });
+
+      // Check for error messages
+      this.emitEvent({ type: 'login_step', message: 'Checking for error messages...' });
+      const errorElements = await this.page.locator('text=/error|invalid|incorrect|wrong/i').all();
+      if (errorElements.length > 0) {
+        for (let i = 0; i < errorElements.length; i++) {
+          const errorText = await errorElements[i].textContent();
+          this.emitEvent({ type: 'login_step', message: `Found error text: ${errorText}` });
+        }
+      } else {
+        this.emitEvent({ type: 'login_step', message: 'No error messages found' });
+      }
 
       // Check if login was successful
       const currentUrl = this.page.url();
@@ -270,16 +347,70 @@ export class PageDiscovery {
 
     this.emitEvent({ type: 'discovery_start', message: 'Starting page discovery...' });
 
-    // Start from current page (should be after login)
-    await this.discoverNavigationLinks();
-    await this.discoverActionButtons();
-    await this.discoverForms();
-    await this.discoverAPIEndpoints();
-
+    // Phase 1: Discover all URLs first
+    await this.discoverMainNavigation();
+    
     const pages = Array.from(this.discoveredPages.values());
     this.emitEvent({ type: 'discovery_complete', count: pages.length, pages });
     
+    // Phase 2: Wait a moment for user to see discovered pages before analysis
+    this.emitEvent({ type: 'url_discovery_complete', message: `URL discovery complete. ${pages.length} pages found. Starting analysis in 3 seconds...` });
+    await this.page.waitForTimeout(3000);
+    
     return pages;
+  }
+
+  private async discoverMainNavigation(): Promise<void> {
+    if (!this.page) return;
+
+    this.emitEvent({ type: 'discovery_phase', phase: 'main_navigation', message: 'Discovering main navigation links...' });
+
+    // Focus on navigation links from sidebar and main nav
+    const links = await this.page.$$eval('a[href]', (anchors) => {
+      // @ts-ignore - Running in browser context
+      return anchors.map((anchor) => ({
+        // @ts-ignore - Running in browser context
+        href: (anchor as HTMLAnchorElement).href,
+        text: anchor.textContent?.trim() || '',
+        selector: anchor.tagName.toLowerCase() + (anchor.id ? `#${anchor.id}` : '') + 
+                  (anchor.className ? `.${anchor.className.split(' ').map((c: string) => c.replace(/([.:\/\[\]()])/g, '\\$1')).join('.')}` : ''),
+        // Check if it's likely a main navigation link
+        isMainNav: anchor.closest('nav') || 
+                   anchor.closest('[role="navigation"]') ||
+                   anchor.className?.includes('nav') ||
+                   anchor.className?.includes('sidebar') ||
+                   anchor.className?.includes('menu')
+      })).filter((link: any) => 
+        link.href && 
+        !link.href.startsWith('javascript:') && 
+        !link.href.startsWith('#') &&
+        // @ts-ignore - Running in browser context
+        link.href.startsWith(window.location.origin) &&
+        link.isMainNav
+      );
+    });
+
+    for (const link of links) {
+      const url = new URL(link.href);
+      const path = url.pathname + url.search;
+      
+      if (!this.discoveredPages.has(path)) {
+        this.discoveredPages.set(path, {
+          url: link.href,
+          title: link.text || path,
+          type: 'navigation',
+          selector: link.selector,
+          description: `Main navigation: ${link.text}`,
+          accessible: true,
+          status: 'pending',
+        });
+      }
+    }
+  }
+
+  private escapeCssSelector(className: string): string {
+    // Escape special characters in CSS class names
+    return className.replace(/([.:\/\[\]()])/g, '\\$1');
   }
 
   private async discoverNavigationLinks(): Promise<void> {
@@ -294,8 +425,8 @@ export class PageDiscovery {
         href: (anchor as HTMLAnchorElement).href,
         text: anchor.textContent?.trim() || '',
         selector: anchor.tagName.toLowerCase() + (anchor.id ? `#${anchor.id}` : '') + 
-                  (anchor.className ? `.${anchor.className.split(' ').join('.')}` : '')
-      })).filter(link => 
+                  (anchor.className ? `.${anchor.className.split(' ').map((c: string) => c.replace(/([.:\/\[\]()])/g, '\\$1')).join('.')}` : '')
+      })).filter((link: any) => 
         link.href && 
         !link.href.startsWith('javascript:') && 
         !link.href.startsWith('#') &&
@@ -333,18 +464,26 @@ export class PageDiscovery {
         selector: el.tagName.toLowerCase() + (el.id ? `#${el.id}` : '') + 
                   (el.className ? `.${el.className.split(' ').join('.')}` : ''),
         onclick: (el as any).onclick ? 'has-handler' : 'no-handler'
-      })).filter(btn => btn.text && btn.text.length > 0);
+      })).filter((btn: any) => btn.text && btn.text.length > 0);
     });
 
     for (const button of buttons) {
       const key = `button-${button.text}`;
+      
+      // Skip sign out buttons to prevent page state issues
+      if (button.text.toLowerCase().includes('sign out') || 
+          button.text.toLowerCase().includes('logout') ||
+          button.text.toLowerCase().includes('log out')) {
+        this.emitEvent({ type: 'discovery_phase', phase: 'action_buttons', message: `Skipping button: ${button.text}` });
+        continue;
+      }
       
       if (!this.discoveredPages.has(key)) {
         this.discoveredPages.set(key, {
           url: this.page!.url(),
           title: button.text,
           type: 'action',
-          selector: button.selector,
+          selector: `text=${button.text}`, // Use text-based selector to avoid CSS escaping issues
           description: `Action button: ${button.text}`,
           accessible: true,
           status: 'pending',
@@ -366,7 +505,7 @@ export class PageDiscovery {
         // @ts-ignore - Running in browser context
         method: (form as HTMLFormElement).method || 'GET',
         selector: form.tagName.toLowerCase() + (form.id ? `#${form.id}` : '') + 
-                  (form.className ? `.${form.className.split(' ').join('.')}` : ''),
+                  (form.className ? `.${form.className.split(' ').map((c: string) => c.replace(/([.:\/\[\]()])/g, '\\$1')).join('.')}` : ''),
         fields: Array.from(form.querySelectorAll('input, select, textarea')).map(f => ({
           type: (f as any).type,
           name: (f as any).name,
@@ -442,6 +581,7 @@ export class PageDiscovery {
         await this.page.goto(pageData.url, { waitUntil: 'domcontentloaded' });
         await this.page.waitForLoadState('networkidle', { timeout: 15000 });
       } else if (pageData.type === 'action' && pageData.selector) {
+        // Use text-based selector for action buttons
         await this.page.click(pageData.selector);
         await this.page.waitForLoadState('networkidle', { timeout: 10000 });
       } else if (pageData.type === 'form' && pageData.selector) {
